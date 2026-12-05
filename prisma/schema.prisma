@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id                 String              @id @default(cuid()) @db.VarChar(30)
+  discordId          String              @unique @db.VarChar(32)
+  discordUsername    String              @db.VarChar(100)
+  discordGlobalName  String?             @db.VarChar(100)
+  discordAvatar      String?             @db.VarChar(255)
+  status             String              @default("active") @db.VarChar(20)
+  lastSeenAt         DateTime?
+  lastLoginAt        DateTime?
+  features           Json?
+  sessions           UserSession[]
+  googleAccounts     GoogleAccount[]
+  files              DriveFileCache[]
+  preferences        UserPreference?
+  auditLogs          AuditLog[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([createdAt])
+}
+
+model UserSession {
+  id               String   @id @default(cuid()) @db.VarChar(30)
+  userId           String   @db.VarChar(30)
+  sessionTokenHash String   @unique @db.Char(64)
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model OAuthState {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  stateHash String   @unique @db.Char(64)
+  provider  String   @db.VarChar(20)
+  userId    String?  @db.VarChar(30)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@index([userId, provider])
+}
+
+model GoogleAccount {
+  id               String             @id @default(cuid()) @db.VarChar(30)
+  userId           String             @db.VarChar(30)
+  googleAccountId  String             @db.VarChar(100)
+  email            String             @db.VarChar(254)
+  displayName      String?            @db.VarChar(100)
+  avatar           String?            @db.VarChar(500)
+  customName       String?            @db.VarChar(80)
+  connectionStatus String             @default("connected") @db.VarChar(20)
+  // "read" = view and download only. "full" = may also upload and change link access. Set per drive.
+  accessLevel      String             @default("read") @db.VarChar(10)
+  lastSyncedAt     DateTime?
+  tokens           GoogleOAuthToken?
+  files            DriveFileCache[]
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@unique([userId, googleAccountId])
+  @@unique([userId, id])
+  @@index([userId, connectionStatus])
+}
+
+model GoogleOAuthToken {
+  id                    String        @id @default(cuid()) @db.VarChar(30)
+  googleAccountId       String        @unique @db.VarChar(30)
+  encryptedAccessToken  String        @db.Text
+  encryptedRefreshToken String?       @db.Text
+  tokenExpiresAt        DateTime?
+  encryptionVersion     Int           @default(1)
+  account               GoogleAccount @relation(fields: [googleAccountId], references: [id], onDelete: Cascade)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+}
+
+model DriveFileCache {
+  id             String        @id @default(cuid()) @db.VarChar(30)
+  userId         String        @db.VarChar(30)
+  googleAccountId String       @db.VarChar(30)
+  googleFileId   String        @db.VarChar(200)
+  name           String        @db.VarChar(1024)
+  mimeType       String        @db.VarChar(255)
+  parentFolderId String?       @db.VarChar(200)
+  size           BigInt?
+  modifiedTime   DateTime?
+  webViewLink    String?       @db.Text
+  thumbnailLink  String?       @db.Text
+  trashed        Boolean       @default(false)
+  account        GoogleAccount @relation(fields: [userId, googleAccountId], references: [userId, id], onDelete: Cascade)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([googleAccountId, googleFileId])
+  @@index([userId, googleAccountId, parentFolderId, trashed])
+  @@index([userId, name(length: 191)])
+  @@index([userId, modifiedTime])
+}
+
+model UserPreference {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  userId      String   @unique @db.VarChar(30)
+  theme       String   @default("dark") @db.VarChar(20)
+  defaultView String   @default("list") @db.VarChar(20)
+  preferences Json?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id           String   @id @default(cuid()) @db.VarChar(30)
+  userId       String?  @db.VarChar(30)
+  action       String   @db.VarChar(80)
+  resourceType String?  @db.VarChar(60)
+  resourceId   String?  @db.VarChar(100)
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+}
+
+model AppSetting {
+  key       String   @id @db.VarChar(60)
+  value     String   @db.VarChar(255)
+  updatedAt DateTime @updatedAt
+}

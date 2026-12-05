@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+work
+outputs
+.env
+.env.*
+!.env.example
+coverage
+deploy/certs/*
+npm-debug.log*

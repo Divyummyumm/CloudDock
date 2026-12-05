@@ -1,0 +1,8 @@
+# Local development only: lets `npm run dev` on your machine reach MariaDB.
+services:
+  mariadb:
+    ports:
+      - "127.0.0.1:3306:3306"
+    networks:
+      - backend
+      - edge
