@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ f
       await drive.files.update({ fileId, requestBody: { starred: input.action === "star" }, fields: "id", supportsAllDrives: true });
     } else if (input.action === "trash" || input.action === "restore") {
       await drive.files.update({ fileId, requestBody: { trashed: input.action === "trash" }, fields: "id", supportsAllDrives: true });
-    } else {
+    } else if (input.action === "move") {
       // Both ends are checked against Google before anything changes: the file's current parents and the target folder.
       const [current, target] = await Promise.all([
         drive.files.get({ fileId, fields: "id,parents,mimeType", supportsAllDrives: true }),
