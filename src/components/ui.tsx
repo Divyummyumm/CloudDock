@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Cloud } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export function AppMark({ size = 32 }: { size?: number }) {
-  return <span className="app-mark" style={{ width: size, height: size, borderRadius: size * 0.23 }}><Cloud size={size * 0.6} fill="currentColor" strokeWidth={1.5} /></span>;
+  const id = `cd-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return <svg className="app-mark" width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="CloudDock">
+    <defs>
+      <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0a84ff" /><stop offset="1" stopColor="#5e5ce6" /></linearGradient>
+      <mask id={`${id}-cut`} maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120"><rect width="120" height="120" fill="#fff" /><g fill="#000" transform="translate(3 0)"><circle cx="47" cy="66" r="8" /><circle cx="57" cy="58" r="11" /><circle cx="68" cy="65" r="7" /><rect x="41" y="65" width="33" height="9" rx="4.5" /></g></mask>
+    </defs>
+    <rect width="120" height="120" rx="28" fill={`url(#${id}-bg)`} />
+    <path d="M32 28H58A32 32 0 0 1 58 92H32Z" fill="#fff" mask={`url(#${id}-cut)`} />
+  </svg>;
 }
 
 export function Screen({ title, back, actions, wide, children }: { title: string; back?: { label: string; onClick: () => void }; actions?: ReactNode; wide?: boolean; children: ReactNode }) {

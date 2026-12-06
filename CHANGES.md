@@ -11,6 +11,9 @@
 - Nginx: request/connection rate limits, 1 MB body default (2 GB only on upload), slow-client timeouts, no response buffering for Drive routes, `server_tokens off`.
 - Compose: app container `no-new-privileges`, all capabilities dropped, memory and PID limits, `TRUSTED_PROXY_HOPS=1`.
 
+## Login page
+- Full-screen looping sky video background (`public/video/`: 1080p 0.5 MB, 720p for phones, poster frame for reduced-motion and slow loads), nav, headline and Discord sign-in over it. Audio was stripped from the source file.
+
 ## Features
 - Drive file operations (full-access drives only): rename, star/unstar, trash, restore, move, copy, permanent delete (trashed files only, explicit confirm).
 - Safe cross-account copy/move with verification; Docs/Sheets/Slides are exported to Office format and re-imported as native files.

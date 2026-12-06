@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" role="img" aria-label="CloudDock">
+  <g>
+    <defs>
+      <linearGradient id="cd-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#5e5ce6"/></linearGradient>
+      <mask id="cd-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120"><rect width="120" height="120" fill="#fff"/><g fill="#000" transform="translate(3 0)"><circle cx="47" cy="66" r="8"/><circle cx="57" cy="58" r="11"/><circle cx="68" cy="65" r="7"/><rect x="41" y="65" width="33" height="9" rx="4.5"/></g></mask>
+    </defs>
+    <rect width="120" height="120" rx="28" fill="url(#cd-bg)"/>
+    <path d="M32 28H58A32 32 0 0 1 58 92H32Z" fill="#fff" mask="url(#cd-cut)"/>
+  </g>
+  <text x="144" y="76" font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="52" letter-spacing="-1.5" fill="#0a84ff"><tspan font-weight="700">Cloud</tspan><tspan font-weight="400">Dock</tspan></text>
+</svg>
