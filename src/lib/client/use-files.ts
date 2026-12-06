@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { fileComparator, type SortKey } from "@/lib/drive-query.mjs";
+import { fileComparator, type OwnerFilter, type SortKey } from "@/lib/drive-query.mjs";
 import { api } from "./api";
 import type { DriveFile, View } from "./types";
 
-export type FileQuery = { view?: View; accountId?: string; folderId?: string; q?: string; mimeType?: string; sort?: SortKey; pageSize?: number };
+export type FileQuery = { view?: View; accountId?: string; folderId?: string; q?: string; mimeType?: string; owner?: OwnerFilter; sort?: SortKey; pageSize?: number };
 type Page = { files: DriveFile[]; nextPageToken: string | null; accountsWithErrors: string[] };
 type State = Page & { key: string; error: string; loadingMore: boolean };
 

@@ -5,7 +5,20 @@ export function escapeDriveValue(value) {
   return value.slice(0, 200).replace(/[\\']/g, "\\$&");
 }
 
-export function buildListParams({ view = "all_files", folderId, q, mimeType, sort = "modified" }) {
+// "Documents" is a group of types rather than one: Google Docs, PDFs, Word/OpenDocument/RTF and plain text.
+export const DOCUMENT_TYPES = [
+  "application/vnd.google-apps.document",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.oasis.opendocument.text",
+  "application/rtf",
+  "text/plain",
+  "text/markdown",
+];
+export const DOCUMENTS_FILTER = "@documents";
+
+export function buildListParams({ view = "all_files", folderId, q, mimeType, owner, sort = "modified" }) {
   const clauses = [`trashed = ${view === "trash" ? "true" : "false"}`];
   if (folderId) clauses.push(`'${escapeDriveValue(folderId)}' in parents`);
   if (q) clauses.push(`fullText contains '${escapeDriveValue(q)}'`);
@@ -13,7 +26,13 @@ export function buildListParams({ view = "all_files", folderId, q, mimeType, sor
   if (!folderId && view === "starred") clauses.push("starred = true");
   if (!folderId && view === "shared_with_me") clauses.push("sharedWithMe = true");
   if (!folderId && view === "recent") clauses.push(`mimeType != '${FOLDER_MIME}'`);
-  if (mimeType) {
+  // Ownership: "me" is what I own; "others" is what someone else owns (shared with me).
+  // sharedWithMe only describes top-level shares, so inside a folder "not mine" is used instead.
+  if (owner === "me") clauses.push("'me' in owners");
+  if (owner === "others") clauses.push(folderId ? "not 'me' in owners" : "sharedWithMe = true");
+  if (mimeType === DOCUMENTS_FILTER) {
+    clauses.push(`(${DOCUMENT_TYPES.map((type) => `mimeType = '${escapeDriveValue(type)}'`).join(" or ")})`);
+  } else if (mimeType) {
     const prefix = mimeType.endsWith("/") ? mimeType : mimeType.endsWith("/*") ? mimeType.slice(0, -1) : null;
     clauses.push(prefix ? `mimeType contains '${escapeDriveValue(prefix)}'` : `mimeType = '${escapeDriveValue(mimeType)}'`);
   }

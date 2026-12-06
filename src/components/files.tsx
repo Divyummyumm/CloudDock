@@ -8,6 +8,7 @@ import { useFeatures } from "@/lib/client/features";
 import { accountColor, formatBytes, formatDate } from "@/lib/client/format";
 import { navigate } from "@/lib/client/router";
 import { startDriveAuth } from "@/lib/client/drives";
+import { readDrop, type DropResult } from "@/lib/client/upload-tree";
 import { copyText, showToast } from "@/lib/client/toast";
 import type { DriveAccount, DriveFile, Folder, LinkAccess, View } from "@/lib/client/types";
 import type { useFiles } from "@/lib/client/use-files";
@@ -49,10 +50,12 @@ export function openFile(file: DriveFile, context: { view: View; path: Folder[] 
   else select(file);
 }
 
-type ListProps = { files: DriveFile[]; accounts: DriveAccount[]; layout?: "list" | "grid"; dateField?: "modifiedTime" | "viewedByMeTime"; onOpen: (file: DriveFile) => void; onChanged?: () => void };
+type ListProps = { files: DriveFile[]; accounts: DriveAccount[]; layout?: "list" | "grid"; dateField?: "modifiedTime" | "viewedByMeTime"; onOpen: (file: DriveFile) => void; onChanged?: () => void; onUploadTo?: (folder: DriveFile, dropped: Promise<DropResult>) => void };
 const PREVIEWABLE = ["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf", "text/plain", ...EXPORTABLE];
 
-const realId = (file: DriveFile) => (file.mimeType === SHORTCUT_MIME ? file.shortcutDetails?.targetId : null) ?? file.id;
+export const realId = (file: DriveFile) => (file.mimeType === SHORTCUT_MIME ? file.shortcutDetails?.targetId : null) ?? file.id;
+/** A real folder, not a shortcut that points to one. */
+const isRealFolder = (file: DriveFile) => file.mimeType === FOLDER_MIME;
 const downloadUrl = (file: DriveFile) => `/api/drive/files/${encodeURIComponent(file.id)}/download?accountId=${encodeURIComponent(file.account.id)}`;
 
 export function startDownload(file: DriveFile) {
@@ -71,16 +74,17 @@ export async function copyFileLink(file: DriveFile) {
 
 async function changeFile(file: DriveFile, body: Record<string, unknown>, done: string, onChanged?: () => void) {
   try {
-    await api(`/api/drive/files/${encodeURIComponent(realId(file))}`, { method: "PATCH", body: JSON.stringify({ accountId: file.account.id, ...body }) });
+    // The item itself, not what a shortcut points to: trashing a shortcut must never trash the original.
+    await api(`/api/drive/files/${encodeURIComponent(file.id)}`, { method: "PATCH", body: JSON.stringify({ accountId: file.account.id, ...body }) });
     showToast(done);
     onChanged?.();
   } catch (reason) { showToast((reason as Error).message); }
 }
 
 async function deleteForever(file: DriveFile, onChanged?: () => void) {
-  if (!window.confirm(`Permanently delete “${file.name}”? This can’t be undone.`)) return;
+  if (!window.confirm(isRealFolder(file) ? `Permanently delete the folder “${file.name}” and everything in it? This can’t be undone.` : `Permanently delete “${file.name}”? This can’t be undone.`)) return;
   try {
-    await api(`/api/drive/files/${encodeURIComponent(realId(file))}?accountId=${encodeURIComponent(file.account.id)}&confirm=permanent`, { method: "DELETE" });
+    await api(`/api/drive/files/${encodeURIComponent(file.id)}?accountId=${encodeURIComponent(file.account.id)}&confirm=permanent`, { method: "DELETE" });
     showToast("Deleted permanently");
     onChanged?.();
   } catch (reason) { showToast((reason as Error).message); }
@@ -106,14 +110,23 @@ function useFileMenu(onInfo: (file: DriveFile) => void, onShare: (file: DriveFil
       } else {
         items.push({ label: file.starred ? "Remove star" : "Add star", icon: <Star size={16} />, divider: true, onSelect: () => void changeFile(file, { action: file.starred ? "unstar" : "star" }, file.starred ? "Star removed" : "Starred", onChanged) });
         items.push({ label: "Rename…", icon: <Pencil size={16} />, onSelect: () => { const name = window.prompt("New name", file.name)?.trim(); if (name && name !== file.name) void changeFile(file, { action: "rename", name }, "Renamed", onChanged); } });
-        items.push({ label: "Move to trash", icon: <Trash2 size={16} />, danger: true, onSelect: () => void changeFile(file, { action: "trash" }, "Moved to trash", onChanged) });
+        const real = isRealFolder(file);
+        items.push({ label: real ? "Delete folder…" : "Move to trash", icon: <Trash2 size={16} />, danger: true, onSelect: () => {
+          if (real && !window.confirm(`Delete the folder “${file.name}” and everything in it? It goes to the trash, and you can restore it from there.`)) return;
+          void changeFile(file, { action: "trash" }, real ? "Folder moved to trash" : "Moved to trash", onChanged);
+        } });
       }
     }
     return items;
   };
 }
 
-export function FileList({ files, accounts, layout = "list", dateField = "modifiedTime", onOpen, onChanged }: ListProps) {
+const hasFiles = (event: React.DragEvent) => Array.from(event.dataTransfer.types).includes("Files");
+type Dragged = { id: string; accountId: string; name: string };
+
+export function FileList({ files, accounts, layout = "list", dateField = "modifiedTime", onOpen, onChanged, onUploadTo }: ListProps) {
+  const [dragging, setDragging] = useState<Dragged | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ file: DriveFile; anchor: MenuAnchor; trigger: HTMLElement | null } | null>(null);
   const [sharing, setSharing] = useState<DriveFile | null>(null);
   const itemsFor = useFileMenu(onOpen, setSharing, onChanged);
@@ -127,11 +140,58 @@ export function FileList({ files, accounts, layout = "list", dateField = "modifi
     event.preventDefault();
     setMenu({ file, anchor: { x: event.clientX, y: event.clientY }, trigger: null });
   };
+  const keyOf = (file: DriveFile) => `${file.account.id}:${file.id}`;
+
+  // Moving: any item in a drive with upload & sharing on can be dragged onto a folder of the same drive.
+  const moveInto = async (item: Dragged, target: DriveFile) => {
+    setDragging(null);
+    try {
+      await api(`/api/drive/files/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ accountId: item.accountId, action: "move", destinationFolderId: realId(target) }) });
+      showToast(`Moved “${item.name}” to “${target.name}”`);
+      onChanged?.();
+    } catch (reason) { showToast((reason as Error).message); }
+  };
+  const dragSource = (file: DriveFile) => file.account.accessLevel !== "full" || file.trashed ? {} : {
+    draggable: true,
+    onDragStart: (event: React.DragEvent) => { event.dataTransfer.setData("application/x-clouddock-item", file.id); event.dataTransfer.effectAllowed = "move"; setDragging({ id: file.id, accountId: file.account.id, name: file.name }); },
+    onDragEnd: () => { setDragging(null); setOver(null); },
+  };
+  // Folders accept both a dragged item (move) and files or folders dragged in from the computer (upload into it).
+  const dropTarget = (file: DriveFile) => {
+    if (!isFolder(file) || file.trashed || file.account.accessLevel !== "full") return {};
+    const key = keyOf(file);
+    const canMove = () => Boolean(dragging) && dragging!.accountId === file.account.id && dragging!.id !== file.id;
+    return {
+      onDragOver: (event: React.DragEvent) => {
+        const move = canMove();
+        if (!move && !(!dragging && onUploadTo && hasFiles(event))) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = move ? "move" : "copy";
+        if (over !== key) setOver(key);
+      },
+      onDragLeave: (event: React.DragEvent) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver((current) => current === key ? null : current); },
+      onDrop: (event: React.DragEvent) => {
+        setOver(null);
+        if (dragging) {
+          if (!canMove()) return;
+          event.preventDefault();
+          event.stopPropagation();
+          void moveInto(dragging, file);
+        } else if (onUploadTo && hasFiles(event)) {
+          event.preventDefault();
+          event.stopPropagation();
+          onUploadTo(file, readDrop(event.dataTransfer));
+        }
+      },
+    };
+  };
+  const stateClass = (file: DriveFile) => `${over === keyOf(file) ? " is-drop-target" : ""}${dragging?.id === file.id ? " is-dragging" : ""}`;
   const more = (file: DriveFile) => <button className="more-button" aria-label={`More actions for ${file.name}`} aria-haspopup="menu" onClick={(event) => fromButton(file, event)}><Ellipsis size={18} /></button>;
 
   return <>
     {layout === "grid"
-      ? <ul className="file-grid">{files.map((file) => <li key={`${file.account.id}:${file.id}`} onContextMenu={(event) => fromPointer(file, event)}>
+      ? <ul className="file-grid">{files.map((file) => <li key={keyOf(file)} className={stateClass(file).trim()} onContextMenu={(event) => fromPointer(file, event)} {...dragSource(file)} {...dropTarget(file)}>
           <button className="grid-open" onClick={() => onOpen(file)}>
             <FileGlyph file={file} size={76} />
             <span className="grid-name">{file.name}</span>
@@ -139,7 +199,7 @@ export function FileList({ files, accounts, layout = "list", dateField = "modifi
           </button>
           <span className="grid-more">{more(file)}</span>
         </li>)}</ul>
-      : <ul className="group-card file-list">{files.map((file) => <li className="file-row" key={`${file.account.id}:${file.id}`} onContextMenu={(event) => fromPointer(file, event)}>
+      : <ul className="group-card file-list">{files.map((file) => <li className={`file-row${stateClass(file)}`} key={keyOf(file)} onContextMenu={(event) => fromPointer(file, event)} {...dragSource(file)} {...dropTarget(file)}>
           <button className="file-open" onClick={() => onOpen(file)}>
             <FileGlyph file={file} />
             <span className="row-text">

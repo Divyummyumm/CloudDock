@@ -17,7 +17,7 @@ export function uploadFile(file: File, target: UploadTarget, onProgress: (fracti
       if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(); return; }
       let message = xhr.status === 413 ? "That file is too large." : xhr.status === 429 ? "Too many uploads. Wait a minute, then try again." : "Upload failed. Try again.";
       try { message = (JSON.parse(xhr.responseText) as { error?: string }).error ?? message; } catch { /* keep the default */ }
-      reject(new Error(message));
+      reject(Object.assign(new Error(message), { status: xhr.status }));
     };
     xhr.send(file);
   });

@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpDown, Check, Clock, Folder as FolderIcon, HardDrive, LayoutGrid, List, Plus, Search, Star, Trash2, Upload, Users, X } from "lucide-react";
-import type { SortKey } from "@/lib/drive-query.mjs";
+import { ArrowUpDown, Check, Clock, Folder as FolderIcon, FolderPlus, HardDrive, LayoutGrid, List, Plus, Search, Star, Trash2, Upload, Users, X } from "lucide-react";
+import { DOCUMENTS_FILTER, type OwnerFilter, type SortKey } from "@/lib/drive-query.mjs";
 import { accountColor, accountName, formatBytes, VIEW_TITLES } from "@/lib/client/format";
 import { goBack, navigate } from "@/lib/client/router";
 import { useFileLayout, useSortOrder } from "@/lib/client/store";
 import type { DriveAccount, DriveFile, Route, StorageInfo, View } from "@/lib/client/types";
 import { useFiles } from "@/lib/client/use-files";
-import { FileList, FileResults, FileSheet, Notice, openFile } from "./files";
+import { readDrop } from "@/lib/client/upload-tree";
+import { FileList, FileResults, FileSheet, Notice, openFile, realId } from "./files";
+import NewFolderSheet from "./new-folder-sheet";
 import type { UploadDestination } from "./upload-sheet";
 import { Empty, Group, IconTile, Row, Screen, Sheet, SkeletonRows } from "./ui";
 
@@ -88,6 +90,7 @@ export function BrowseScreen({ accounts }: { accounts: DriveAccount[] }) {
 const TYPES = [
   { value: "", label: "All" },
   { value: "application/vnd.google-apps.folder", label: "Folders" },
+  { value: DOCUMENTS_FILTER, label: "Documents" },
   { value: "application/pdf", label: "PDFs" },
   { value: "image/", label: "Images" },
   { value: "video/", label: "Videos" },
@@ -95,6 +98,8 @@ const TYPES = [
   { value: "application/vnd.google-apps.spreadsheet", label: "Sheets" },
   { value: "application/vnd.google-apps.presentation", label: "Slides" },
 ];
+
+const OWNERS: { value: "" | OwnerFilter; label: string }[] = [{ value: "", label: "Everything" }, { value: "me", label: "Owned by me" }, { value: "others", label: "Shared with me" }];
 
 const SORTS: { value: SortKey; label: string }[] = [{ value: "modified", label: "Date modified" }, { value: "name", label: "Name" }, { value: "size", label: "Size" }];
 
@@ -111,17 +116,25 @@ export function FilesScreen({ route, accounts, onUpload }: { route: Extract<Rout
   const [sort, setSort] = useSortOrder();
   const [layout, setLayout] = useFileLayout();
   const [sorting, setSorting] = useState(false);
+  const [owner, setOwner] = useState<"" | OwnerFilter>("");
+  const [creating, setCreating] = useState(false);
+  const [over, setOver] = useState(false);
   const [selected, setSelected] = useState<DriveFile | null>(null);
-  const result = useFiles({ view, accountId, folderId: folder?.id, mimeType: type, sort });
+  const result = useFiles({ view, accountId, folderId: folder?.id, mimeType: type, owner: owner || undefined, sort });
   const account = accounts.find((item) => item.id === accountId);
   const rootTitle = view === "all_files" && account ? accountName(account) : VIEW_TITLES[view];
   const backLabel = path.length > 1 ? path[path.length - 2].name : path.length ? rootTitle : "Browse";
   const sortable = view !== "recent" || Boolean(folder);
+  // Folders and uploads only make sense in the file tree; a read-only drive can't receive them.
+  const writable = view === "all_files" && (!account || account.accessLevel === "full");
+  const canDropHere = Boolean(onUpload) && writable;
+  const filtered = Boolean(type || owner);
 
   return <Screen
     title={folder?.name ?? rootTitle}
     back={{ label: backLabel, onClick: () => goBack({ screen: "browse" }) }}
     actions={<>
+      {onUpload && writable && <button className="nav-icon" aria-label="New folder" onClick={() => setCreating(true)}><FolderPlus size={20} /></button>}
       {onUpload && view !== "trash" && <button className="nav-icon" aria-label="Upload files" onClick={() => onUpload({ accountId, folder })}><Upload size={20} /></button>}
       {sortable && <button className="nav-icon" aria-label="Sort" onClick={() => setSorting(true)}><ArrowUpDown size={20} /></button>}
       <button className="nav-icon" aria-label={layout === "list" ? "Show as grid" : "Show as list"} onClick={() => setLayout(layout === "list" ? "grid" : "list")}>{layout === "list" ? <LayoutGrid size={20} /> : <List size={22} />}</button>
@@ -129,12 +142,20 @@ export function FilesScreen({ route, accounts, onUpload }: { route: Extract<Rout
     {view === "all_files" && !folder && accounts.length > 1 && <Chips label="Drive" value={accountId ?? ""}
       options={[{ value: "", label: "All drives" }, ...accounts.filter((item) => item.connectionStatus === "connected").map((item) => ({ value: item.id, label: accountName(item), color: accountColor(accounts, item.id) }))]}
       onChange={(id) => navigate({ screen: "files", view, accountId: id || undefined, path: [] }, { replace: true })} />}
+    {view === "all_files" && <Chips label="Owner" value={owner} options={OWNERS} onChange={(value) => setOwner(value as "" | OwnerFilter)} />}
     <Chips label="File type" value={type} options={TYPES} onChange={setType} />
-    {accounts.length === 0 ? <ConnectPrompt /> : <FileResults result={result} accounts={accounts} layout={layout}
-      dateField={view === "recent" && !folder ? "viewedByMeTime" : "modifiedTime"}
-      onOpen={(file) => openFile(file, { view, path }, setSelected)}
-      emptyIcon={<FolderIcon size={34} />} emptyTitle={type ? "No files of this type" : "No files"}
-      emptyText={type ? "Choose All to see everything here." : view === "trash" ? "Your Drive trash is empty." : view === "starred" ? "Star a file in Google Drive and it appears here." : "There’s nothing here yet."} />}
+    {accounts.length === 0 ? <ConnectPrompt /> : <div className={`drop-area${over ? " is-over" : ""}`}
+      onDragOver={(event) => { if (canDropHere && Array.from(event.dataTransfer.types).includes("Files")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; if (!over) setOver(true); } }}
+      onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); }}
+      onDrop={(event) => { setOver(false); if (canDropHere && Array.from(event.dataTransfer.types).includes("Files")) { event.preventDefault(); onUpload!({ accountId, folder, dropped: readDrop(event.dataTransfer) }); } }}>
+      <FileResults result={result} accounts={accounts} layout={layout}
+        dateField={view === "recent" && !folder ? "viewedByMeTime" : "modifiedTime"}
+        onOpen={(file) => openFile(file, { view, path }, setSelected)}
+        onUploadTo={canDropHere ? (target, dropped) => onUpload!({ accountId: target.account.id, folder: { id: realId(target), name: target.name }, dropped }) : undefined}
+        emptyIcon={<FolderIcon size={34} />} emptyTitle={filtered ? "Nothing matches" : "No files"}
+        emptyText={filtered ? "Choose Everything and All to see everything here." : view === "trash" ? "Your Drive trash is empty." : view === "starred" ? "Star a file in Google Drive and it appears here." : canDropHere ? "Drop files or folders here to upload them." : "There’s nothing here yet."} />
+    </div>}
+    {creating && <NewFolderSheet accounts={accounts} accountId={accountId} parent={folder} onClose={() => setCreating(false)} onCreated={result.retry} />}
     {sorting && <Sheet title="Sort by" onClose={() => setSorting(false)}><Group>
       {SORTS.map((option) => <Row key={option.value} title={option.label} value={option.value === sort ? <Check size={20} aria-label="Selected" color="var(--tint)" /> : ""} onClick={() => { setSort(option.value); setSorting(false); }} />)}
     </Group></Sheet>}

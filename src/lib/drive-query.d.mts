@@ -1,7 +1,10 @@
+export type OwnerFilter = "me" | "others";
 export type SortKey = "modified" | "name" | "size";
-export type ListOptions = { view?: string; folderId?: string; q?: string; mimeType?: string; sort?: SortKey };
+export type ListOptions = { view?: string; folderId?: string; q?: string; mimeType?: string; owner?: OwnerFilter; sort?: SortKey };
 type Sortable = { name?: string | null; mimeType?: string | null; size?: string | null; quotaBytesUsed?: string | null; modifiedTime?: string | null; viewedByMeTime?: string | null };
 export const FOLDER_MIME: string;
+export const DOCUMENTS_FILTER: string;
+export const DOCUMENT_TYPES: string[];
 export function escapeDriveValue(value: string): string;
 export function buildListParams(options: ListOptions): { q: string; orderBy: string | undefined };
 export function mergeResults<T extends Sortable>(lists: T[][], options: ListOptions): T[];

@@ -1,7 +1,7 @@
 import { google, drive_v3 } from "googleapis";
 import { prisma } from "@/lib/prisma";
 import { decryptToken, encryptToken } from "@/lib/security";
-import { buildListParams, mergeResults, type SortKey } from "@/lib/drive-query.mjs";
+import { buildListParams, mergeResults, type OwnerFilter, type SortKey } from "@/lib/drive-query.mjs";
 
 /**
  * `need: "full"` is for anything that writes (upload, link access). It is checked here, on the server,
@@ -36,7 +36,7 @@ export async function driveClientFor(accountId: string, userId: string, options:
 
 const FILE_FIELDS = "id,name,mimeType,size,quotaBytesUsed,modifiedTime,viewedByMeTime,createdTime,webViewLink,thumbnailLink,parents,starred,trashed,shared,owners(displayName,emailAddress,photoLink),shortcutDetails(targetId,targetMimeType),capabilities(canShare)";
 
-export type DriveQuery = { accountId?: string; folderId?: string; q?: string; mimeType?: string; pageSize?: number; pageToken?: string; view?: "all_files" | "recent" | "starred" | "shared_with_me" | "trash"; sort?: SortKey };
+export type DriveQuery = { accountId?: string; folderId?: string; q?: string; mimeType?: string; owner?: OwnerFilter; pageSize?: number; pageToken?: string; view?: "all_files" | "recent" | "starred" | "shared_with_me" | "trash"; sort?: SortKey };
 
 type ListedFile = drive_v3.Schema$File & { account: { id: string; email: string; name: string; avatar: string | null; accessLevel: string } };
 

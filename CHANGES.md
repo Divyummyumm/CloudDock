@@ -15,6 +15,10 @@
 - Full-screen looping sky video background (`public/video/`: 1080p 0.5 MB, 720p for phones, poster frame for reduced-motion and slow loads), nav, headline and Discord sign-in over it. Audio was stripped from the source file.
 
 ## Features
+- Folders: create (`POST /api/drive/files`), delete (moves the folder and its contents to the trash; permanent delete from Trash), upload whole folders (drag onto the page or “Choose folder”) with their structure recreated and merged into same-named folders.
+- Drag and drop: drag an item onto a folder to move it; drag files or folders from your computer onto a folder row or anywhere on the page to upload there. Uploads that hit the rate limit wait and retry.
+- Filters: Owner (Everything / Owned by me / Shared with me) and a Documents type.
+- Fix: rename/star/trash/delete on a shortcut now act on the shortcut itself, not on what it points to.
 - Drive file operations (full-access drives only): rename, star/unstar, trash, restore, move, copy, permanent delete (trashed files only, explicit confirm).
 - Safe cross-account copy/move with verification; Docs/Sheets/Slides are exported to Office format and re-imported as native files.
 - Inline preview (images, PDF, text; Docs/Sheets/Slides/Drawings as PDF). Download formats for Google-native files: PDF, docx/xlsx/pptx, txt/csv/png where supported.

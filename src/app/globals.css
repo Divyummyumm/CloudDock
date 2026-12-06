@@ -332,3 +332,12 @@ progress::-moz-progress-bar { background: var(--tint); }
 @media (prefers-reduced-transparency: reduce) { .tabbar, .navbar.is-collapsed { background: var(--card); backdrop-filter: none; } }
 
 .text-tint { color: var(--tint); font-weight: 600; }
+
+/* Drag and drop: the page accepts files and folders, folders accept files and other items */
+.drop-area { min-height: 55vh; border-radius: 14px; transition: background .15s, outline-color .15s; outline: 2px dashed transparent; outline-offset: 4px; }
+.drop-area.is-over { background: var(--tint-fill); outline-color: var(--tint); }
+.drop-area.is-over:has(.is-drop-target) { background: transparent; outline-color: transparent; }
+.file-row.is-drop-target, .file-grid li.is-drop-target { background: var(--tint-fill); box-shadow: inset 0 0 0 2px var(--tint); border-radius: 12px; }
+.file-row.is-dragging, .file-grid li.is-dragging { opacity: .45; }
+.file-list [draggable="true"], .file-grid [draggable="true"] { cursor: grab; }
+.dropzone-buttons { justify-content: center; margin-bottom: 0; }

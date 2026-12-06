@@ -22,7 +22,8 @@ All routes are under `/api`, JSON in/out, authenticated by the HttpOnly session 
 ## Drive
 | Route | Notes |
 |---|---|
-| `GET /drive/files` | Query: `accountId, folderId, q, mimeType, pageSize≤100, pageToken, view, sort`. Response: `{ files, nextPageToken, accountsWithErrors, totalAccounts }`. A failing drive is reported in `accountsWithErrors` and doesn’t block the others |
+| `GET /drive/files` | Query: `accountId, folderId, q, mimeType, owner, pageSize≤100, pageToken, view, sort`. `owner=me` lists what you own, `owner=others` what others own (top level: `sharedWithMe`; inside a folder: not owned by you). `mimeType=@documents` matches Docs, PDF, Word/OpenDocument/RTF and text. Response: `{ files, nextPageToken, accountsWithErrors, totalAccounts }`. A failing drive is reported in `accountsWithErrors` and doesn’t block the others |
+| `POST /drive/files` | **Full drive + `upload` feature.** Creates a folder. Body `{ accountId, name, parentId?, reuseExisting? }` (`parentId` omitted = top level). `reuseExisting` returns an existing same-named folder in that parent instead of making a duplicate (used by folder uploads). Returns `{ file, existing }` |
 | `GET /drive/search` | Same handler as `/drive/files` |
 | `GET /drive/storage` | Per-drive quota |
 | `GET /drive/files/{fileId}?accountId=` | Metadata incl. capabilities |
