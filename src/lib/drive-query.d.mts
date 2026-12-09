@@ -1,5 +1,5 @@
 export type OwnerFilter = "me" | "others";
-export type SortKey = "modified" | "name" | "size";
+export type SortKey = "modified" | "modified_asc" | "name" | "name_desc" | "size" | "size_asc";
 export type ListOptions = { view?: string; folderId?: string; q?: string; mimeType?: string; owner?: OwnerFilter; sort?: SortKey };
 type Sortable = { name?: string | null; mimeType?: string | null; size?: string | null; quotaBytesUsed?: string | null; modifiedTime?: string | null; viewedByMeTime?: string | null };
 export const FOLDER_MIME: string;

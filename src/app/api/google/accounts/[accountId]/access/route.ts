@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
       const oauth = new google.auth.OAuth2(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET);
       await oauth.revokeToken(decryptToken(account.tokens.encryptedRefreshToken ?? account.tokens.encryptedAccessToken));
       revoked = true;
-    } catch { /* The local copy is deleted below either way, so CloudDock can no longer use it. */ }
+    } catch { /* The local copy is deleted below either way, so CloudNest can no longer use it. */ }
   }
   await prisma.$transaction([
     prisma.googleOAuthToken.deleteMany({ where: { googleAccountId: account.id } }),

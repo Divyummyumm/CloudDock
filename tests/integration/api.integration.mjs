@@ -1,4 +1,4 @@
-// Live integration checks against a running CloudDock. NOT part of `npm test`; run with `npm run test:integration`.
+// Live integration checks against a running CloudNest. NOT part of `npm test`; run with `npm run test:integration`.
 // Skipped unless CLOUDDOCK_TEST_URL is set (e.g. a staging URL). Cross-user checks additionally need two real session
 // cookies from two different signed-in people: CLOUDDOCK_TEST_COOKIE_A / _B (copy the whole "name=value" pair).
 import test from "node:test";

@@ -29,6 +29,6 @@ export const useTheme = createPreference<Theme>("cd-theme", "dark", (theme) => {
   document.documentElement.dataset.theme = light ? "light" : "dark";
 });
 
-export const useSortOrder = createPreference<"modified" | "name" | "size">("cd-sort", "modified");
+export const useSortOrder = createPreference<"modified" | "modified_asc" | "name" | "name_desc" | "size" | "size_asc">("cd-sort", "modified");
 
 export const useFileLayout = createPreference<"list" | "grid">("cd-layout", "list");

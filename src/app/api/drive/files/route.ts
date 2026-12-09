@@ -9,7 +9,7 @@ import { sanitizeFileName } from "@/lib/upload-core.mjs";
 
 export const runtime = "nodejs";
 const NO_STORE = { "Cache-Control": "private, no-store" };
-const querySchema = z.object({ accountId: z.string().min(8).max(30).optional(), folderId: z.string().min(1).max(200).optional(), q: z.string().max(200).optional(), mimeType: z.string().max(255).optional(), owner: z.enum(["me", "others"]).optional(), pageSize: z.coerce.number().int().min(1).max(100).optional(), pageToken: z.string().max(8192).optional(), view: z.enum(["all_files", "recent", "starred", "shared_with_me", "trash"]).optional(), sort: z.enum(["modified", "name", "size"]).optional() }).strict();
+const querySchema = z.object({ accountId: z.string().min(8).max(30).optional(), folderId: z.string().min(1).max(200).optional(), q: z.string().max(200).optional(), mimeType: z.string().max(255).optional(), owner: z.enum(["me", "others"]).optional(), pageSize: z.coerce.number().int().min(1).max(100).optional(), pageToken: z.string().max(8192).optional(), view: z.enum(["all_files", "recent", "starred", "shared_with_me", "trash"]).optional(), sort: z.enum(["modified", "modified_asc", "name", "name_desc", "size", "size_asc"]).optional() }).strict();
 const createSchema = z.object({
   accountId: z.string().min(8).max(30),
   name: z.string().trim().min(1).max(255),

@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Hides the round "N" Next.js badge that shows in the corner while running `npm run dev`.
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

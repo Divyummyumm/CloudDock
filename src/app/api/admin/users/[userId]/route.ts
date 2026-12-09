@@ -58,7 +58,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   const oauth = new google.auth.OAuth2(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET);
   await Promise.all(accounts.map(async (account) => {
     if (!account.tokens) return;
-    try { await oauth.revokeToken(decryptToken(account.tokens.encryptedRefreshToken ?? account.tokens.encryptedAccessToken)); } catch { /* deleting the row still ends CloudDock's access */ }
+    try { await oauth.revokeToken(decryptToken(account.tokens.encryptedRefreshToken ?? account.tokens.encryptedAccessToken)); } catch { /* deleting the row still ends CloudNest's access */ }
   }));
   await prisma.user.delete({ where: { id: target.id } });
   forgetUserSessions(target.id);

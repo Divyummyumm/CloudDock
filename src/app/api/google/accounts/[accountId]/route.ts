@@ -35,7 +35,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
       const oauth = new google.auth.OAuth2(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET);
       const token = account.tokens.encryptedRefreshToken ?? account.tokens.encryptedAccessToken;
       await oauth.revokeToken(decryptToken(token));
-    } catch { /* Local credential deletion still revokes CloudDock access. */ }
+    } catch { /* Local credential deletion still revokes CloudNest access. */ }
   }
   await prisma.googleAccount.delete({ where: { id: account.id } });
   await audit(user.id, "google.account_disconnected", "google_account", account.id);

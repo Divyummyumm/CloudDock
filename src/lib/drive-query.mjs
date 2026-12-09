@@ -40,7 +40,10 @@ export function buildListParams({ view = "all_files", folderId, q, mimeType, own
   const orderBy = q ? undefined
     : view === "recent" && !folderId ? "viewedByMeTime desc"
     : sort === "name" ? "folder,name_natural"
+    : sort === "name_desc" ? "folder,name_natural desc"
     : sort === "size" ? "quotaBytesUsed desc"
+    : sort === "size_asc" ? "quotaBytesUsed"
+    : sort === "modified_asc" ? "modifiedTime"
     : "modifiedTime desc";
   return { q: clauses.join(" and "), orderBy };
 }
@@ -56,8 +59,14 @@ export function mergeResults(lists, { view = "all_files", folderId, q, sort = "m
 
 export function fileComparator({ view = "all_files", folderId, sort = "modified" }) {
   const time = (field) => (a, b) => (b[field] ?? "").localeCompare(a[field] ?? "");
+  const folderFirst = (a, b) => Number(b.mimeType === FOLDER_MIME) - Number(a.mimeType === FOLDER_MIME);
+  const bytes = (file) => Number(file.quotaBytesUsed ?? file.size ?? 0);
   if (view === "recent" && !folderId) return time("viewedByMeTime");
-  if (sort === "name") return (a, b) => Number(b.mimeType === FOLDER_MIME) - Number(a.mimeType === FOLDER_MIME) || (a.name ?? "").localeCompare(b.name ?? "", undefined, { numeric: true });
-  if (sort === "size") return (a, b) => Number(b.quotaBytesUsed ?? b.size ?? 0) - Number(a.quotaBytesUsed ?? a.size ?? 0);
+  // Names and sizes can be listed either way; folders always stay on top for names, like Drive does.
+  if (sort === "name") return (a, b) => folderFirst(a, b) || (a.name ?? "").localeCompare(b.name ?? "", undefined, { numeric: true });
+  if (sort === "name_desc") return (a, b) => folderFirst(a, b) || (b.name ?? "").localeCompare(a.name ?? "", undefined, { numeric: true });
+  if (sort === "size") return (a, b) => bytes(b) - bytes(a);
+  if (sort === "size_asc") return (a, b) => bytes(a) - bytes(b);
+  if (sort === "modified_asc") return (a, b) => -time("modifiedTime")(a, b);
   return time("modifiedTime");
 }

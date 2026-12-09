@@ -107,7 +107,7 @@ export default function AppShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (failed) return <main className="center-page"><Empty icon={<CircleUser size={34} />} title="CloudDock can’t load"><p>The server didn’t respond. Check your connection and try again.</p><button className="button button-filled" onClick={() => window.location.reload()}>Try again</button></Empty></main>;
+  if (failed) return <main className="center-page"><Empty icon={<CircleUser size={34} />} title="CloudNest can’t load"><p>The server didn’t respond. Check your connection and try again.</p><button className="button button-filled" onClick={() => window.location.reload()}>Try again</button></Empty></main>;
   if (!identity) return <main className="center-page"><Spinner /></main>;
 
   const activeTab = route.screen === "files" ? "browse" : route.screen === "admin" ? "settings" : route.screen;
@@ -118,7 +118,7 @@ export default function AppShell() {
 
   return <FeatureContext.Provider value={identity.features}><div className="shell">
     <nav className="sidebar" aria-label="Main">
-      <div className="brand"><AppMark size={30} />CloudDock</div>
+      <div className="brand"><AppMark size={30} />CloudNest</div>
       {canUpload && <button className="sidebar-upload" onClick={() => openUpload(route.screen === "files" ? { accountId: route.accountId, folder: route.path.at(-1) } : {})}><Upload size={20} />Upload files</button>}
       {TABS.slice(0, 3).map(({ screen, label, Icon }) => <button key={screen} aria-current={route.screen === screen ? "page" : undefined} onClick={() => go({ screen })}><Icon size={20} />{label}</button>)}
       <p>Drives</p>
