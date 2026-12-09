@@ -1,5 +1,5 @@
 // How far away is your database? Run:  npm run db:ping
-// Every page load makes several database calls, so this number sets how fast CloudDock can feel.
+// Every page load makes several database calls, so this number sets how fast CloudNest can feel.
 import "dotenv/config";
 import mariadb from "mariadb";
 

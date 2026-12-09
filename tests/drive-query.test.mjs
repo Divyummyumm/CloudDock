@@ -51,3 +51,22 @@ test("Documents groups Docs, PDF, Word and text into one OR clause", () => {
   assert.match(q, /wordprocessingml\.document'/);
   assert.doesNotMatch(q, /contains/);
 });
+
+test("sort can run either way and is sent to Google", () => {
+  assert.equal(buildListParams({ sort: "modified_asc" }).orderBy, "modifiedTime");
+  assert.equal(buildListParams({ sort: "name_desc" }).orderBy, "folder,name_natural desc");
+  assert.equal(buildListParams({ sort: "size_asc" }).orderBy, "quotaBytesUsed");
+});
+
+test("client-side merge follows the same direction, folders first for names", () => {
+  const a = { name: "a", mimeType: "text/plain", modifiedTime: "2026-01-01", size: "5" };
+  const b = { name: "b", mimeType: "text/plain", modifiedTime: "2026-02-01", size: "9" };
+  const dir = { name: "z", mimeType: "application/vnd.google-apps.folder", modifiedTime: "2025-01-01" };
+  const names = (sort) => mergeResults([[a, b, dir]], { sort }).map((file) => file.name);
+  assert.deepEqual(names("name"), ["z", "a", "b"]);
+  assert.deepEqual(names("name_desc"), ["z", "b", "a"]);
+  assert.deepEqual(names("modified"), ["b", "a", "z"]);
+  assert.deepEqual(names("modified_asc"), ["z", "a", "b"]);
+  assert.deepEqual(names("size").slice(0, 2), ["b", "a"]);
+  assert.deepEqual(names("size_asc").slice(-2), ["a", "b"]);
+});

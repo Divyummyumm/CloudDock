@@ -32,7 +32,7 @@ const EVENTS: Record<string, string> = {
 };
 
 const FEATURE_LABELS: { key: keyof Features; title: string; detail: string }[] = [
-  { key: "upload", title: "Upload files", detail: "Send files from CloudDock to their drives." },
+  { key: "upload", title: "Upload files", detail: "Send files from CloudNest to their drives." },
   { key: "share", title: "Share & link access", detail: "Copy links and change who can open them." },
   { key: "download", title: "Download files", detail: "Save files to their device." },
 ];
@@ -107,7 +107,7 @@ export default function AdminPanel() {
     </dl>
 
     <section className="admin-card" aria-labelledby="people-title">
-      <h2 id="people-title">People using CloudDock</h2>
+      <h2 id="people-title">People using CloudNest</h2>
       <div className="admin-toggle">
         <Toggle label="Allow new people to sign up with Discord" checked={data.signupsOpen} disabled={busy}
           onChange={(value) => void act(() => api("/api/admin/settings", { method: "PUT", body: JSON.stringify({ signupsOpen: value }) }), value ? "Sign-ups are on" : "Sign-ups are off")} />
@@ -149,7 +149,7 @@ export default function AdminPanel() {
     {features && <FeaturesSheet user={features} onClose={() => setFeatures(null)} onSaved={load} />}
     {confirm?.kind === "remove" && <Confirm message={`Remove ${nameOf(confirm.user)}’s access? They’ll be signed out now and can’t sign in again until you restore it.`} action="Remove access" busy={busy} onClose={() => setConfirm(null)}
       onConfirm={() => void act(() => patchUser(confirm.user, { status: "blocked" }), "Access removed")} />}
-    {confirm?.kind === "delete" && <Confirm message={`Delete ${nameOf(confirm.user)} and everything CloudDock stores for them? This can’t be undone.`} action="Delete" busy={busy} onClose={() => setConfirm(null)}
+    {confirm?.kind === "delete" && <Confirm message={`Delete ${nameOf(confirm.user)} and everything CloudNest stores for them? This can’t be undone.`} action="Delete" busy={busy} onClose={() => setConfirm(null)}
       onConfirm={() => void act(() => api(`/api/admin/users/${confirm.user.id}`, { method: "DELETE" }), "Person deleted")} />}
   </div>;
 }

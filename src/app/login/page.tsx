@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Eye, Layers, Lock } from "lucide-react";
 import { AppMark } from "@/components/ui";
 
-export const metadata = { title: "Sign in · CloudDock" };
+export const metadata = { title: "Sign in · CloudNest" };
 
 const ERRORS: Record<string, string> = {
   failed: "Sign-in didn’t finish. Try again.",
-  blocked: "Your access to CloudDock has been removed. Ask an administrator if you think this is a mistake.",
+  blocked: "Your access to CloudNest has been removed. Ask an administrator if you think this is a mistake.",
   closed: "New sign-ups are turned off right now. Ask an administrator for access.",
   unavailable: "Discord sign-in isn’t available right now. The server may not be set up yet.",
 };
@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <source src="/video/login-bg.mp4" type="video/mp4" />
     </video>
     <header className="lp-nav">
-      <Link className="lp-brand" href="/login" aria-label="CloudDock"><AppMark size={34} /><div><b>Cloud</b><span>Dock</span></div></Link>
+      <Link className="lp-brand" href="/login" aria-label="CloudNest"><AppMark size={34} /><div><b>Cloud</b><span>Nest</span></div></Link>
       <nav className="lp-links" aria-label="Site">
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>

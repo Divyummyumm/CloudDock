@@ -1,6 +1,6 @@
 # API documentation
 
-All routes are under `/api`, JSON in/out, authenticated by the HttpOnly session cookie. State-changing requests must carry an `Origin` header equal to `APP_URL` (browsers add it automatically); otherwise they return 403. Errors are `{ "error": string, "code"?: string }`. Rate-limited requests return 429. `accountId` is CloudDock’s ID for a connected Google account and must belong to the signed-in user, otherwise the answer is 404. "Full drive" = a drive with upload & sharing turned on.
+All routes are under `/api`, JSON in/out, authenticated by the HttpOnly session cookie. State-changing requests must carry an `Origin` header equal to `APP_URL` (browsers add it automatically); otherwise they return 403. Errors are `{ "error": string, "code"?: string }`. Rate-limited requests return 429. `accountId` is CloudNest’s ID for a connected Google account and must belong to the signed-in user, otherwise the answer is 404. "Full drive" = a drive with upload & sharing turned on.
 
 ## Auth
 | Route | Notes |

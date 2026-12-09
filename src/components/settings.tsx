@@ -37,7 +37,7 @@ function DriveSheet({ account, onClose, onChanged, toast }: { account: DriveAcco
         <div className="row field-row"><input aria-label="Drive name" value={name} maxLength={80} placeholder={account.displayName || account.email} onChange={(event) => setName(event.target.value)} /><button className="text-button strong" disabled={busy || !name.trim() || name.trim() === account.customName}>Save</button></div>
       </Group>
     </form>
-    <Group title="Access" footer={account.accessLevel === "full" ? "This drive can upload files and change link access. Switching to view-only revokes that at Google." : "View-only: CloudDock can browse and download, but cannot change anything in this drive."}>
+    <Group title="Access" footer={account.accessLevel === "full" ? "This drive can upload files and change link access. Switching to view-only revokes that at Google." : "View-only: CloudNest can browse and download, but cannot change anything in this drive."}>
       <Row icon={<IconTile color={account.accessLevel === "full" ? "#ff9f0a" : "#30b457"}>{account.accessLevel === "full" ? <Upload size={18} /> : <Eye size={18} />}</IconTile>} title={account.accessLevel === "full" ? "Upload & sharing on" : "View-only"} />
       {account.accessLevel === "full"
         ? <Row tone="tint" title="Switch to view-only" onClick={() => setConfirming("readonly")} />
@@ -48,8 +48,8 @@ function DriveSheet({ account, onClose, onChanged, toast }: { account: DriveAcco
       <Row tone="danger" title="Disconnect drive" onClick={() => setConfirming("disconnect")} />
     </Group>
     {confirming === "disconnect" && <Confirm message={`Disconnect ${account.email}? Your files stay in Google Drive.`} action="Disconnect" busy={busy} onClose={() => setConfirming(false)} onConfirm={() => void run(() => api(url, { method: "DELETE" }), "Drive disconnected")} />}
-    {confirming === "enable" && <Confirm message={`Allow CloudDock to upload files and change link access on ${account.email}? Google will ask you to approve this. CloudDock still never deletes or moves your files.`} action="Continue to Google" busy={busy} onClose={() => setConfirming(false)} onConfirm={() => { setBusy(true); startDriveAuth("full", account.id); }} />}
-    {confirming === "readonly" && <Confirm message={`Switch ${account.email} back to view-only? CloudDock’s current access is revoked at Google, then you approve view-only access.`} action="Switch to view-only" busy={busy} onClose={() => setConfirming(false)} onConfirm={() => { setBusy(true); switchToReadOnly(account.id).catch((error: Error) => { setBusy(false); setConfirming(false); toast(error.message); }); }} />}
+    {confirming === "enable" && <Confirm message={`Allow CloudNest to upload files and change link access on ${account.email}? Google will ask you to approve this. CloudNest still never deletes or moves your files.`} action="Continue to Google" busy={busy} onClose={() => setConfirming(false)} onConfirm={() => { setBusy(true); startDriveAuth("full", account.id); }} />}
+    {confirming === "readonly" && <Confirm message={`Switch ${account.email} back to view-only? CloudNest’s current access is revoked at Google, then you approve view-only access.`} action="Switch to view-only" busy={busy} onClose={() => setConfirming(false)} onConfirm={() => { setBusy(true); switchToReadOnly(account.id).catch((error: Error) => { setBusy(false); setConfirming(false); toast(error.message); }); }} />}
   </Sheet>;
 }
 
@@ -91,7 +91,7 @@ export function SettingsScreen({ identity, accounts, onChanged, toast }: { ident
       <Group title="Appearance">
         <div className="row-pad"><Segmented label="Appearance" value={theme} onChange={setTheme} options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "auto", label: "Automatic" }]} /></div>
       </Group>
-      <Group title="Google drives" footer="Drives are view-only until you turn on upload & sharing for that drive. CloudDock never deletes or moves your files.">
+      <Group title="Google drives" footer="Drives are view-only until you turn on upload & sharing for that drive. CloudNest never deletes or moves your files.">
         {accounts.map((item) => <Row key={item.id} icon={<IconTile color={accountColor(accounts, item.id)}><HardDrive size={18} /></IconTile>} title={accountName(item)} detail={`${item.email} · ${item.accessLevel === "full" ? "Upload & sharing on" : "View-only"}`}
           value={item.connectionStatus === "connected" ? undefined : <span className="warning">Reconnect</span>} chevron onClick={() => setEditing(item.id)} />)}
         <Row tone="tint" icon={<IconTile color="var(--fill)"><Plus size={18} color="var(--tint)" /></IconTile>} title="Connect Google Drive" onClick={connectDrive} />
@@ -112,7 +112,7 @@ export function SettingsScreen({ identity, accounts, onChanged, toast }: { ident
       <Group><Row tone="danger" icon={<LogOut size={20} />} title="Sign out" onClick={() => setConfirm("signout")} /></Group>
     </div>
     {account && <DriveSheet account={account} onClose={() => setEditing(null)} onChanged={onChanged} toast={toast} />}
-    {confirm === "signout" && <Confirm message="Sign out of CloudDock on this device?" action="Sign out" busy={busy} onClose={() => setConfirm(null)} onConfirm={() => void signOut()} />}
+    {confirm === "signout" && <Confirm message="Sign out of CloudNest on this device?" action="Sign out" busy={busy} onClose={() => setConfirm(null)} onConfirm={() => void signOut()} />}
     {confirm === "others" && <Confirm message={`Sign out ${others} other device${others === 1 ? "" : "s"}?`} action="Sign out others" busy={busy} onClose={() => setConfirm(null)} onConfirm={() => void revokeOthers()} />}
   </Screen>;
 }

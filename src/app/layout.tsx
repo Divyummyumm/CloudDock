@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CloudDock",
+  title: "CloudNest",
   description: "All your Google Drive accounts in one place.",
-  appleWebApp: { capable: true, title: "CloudDock", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "CloudNest", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#000000" };

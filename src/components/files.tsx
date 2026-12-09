@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Download, Eye, ExternalLink, Pencil, RotateCcw, Star, Trash2, File, FileArchive, FileSpreadsheet, FileText, Film, Folder as FolderIcon, Ellipsis, FolderOpen, Globe, Image as ImageIcon, Info, Link2, Lock, Music, Presentation, Share, TriangleAlert } from "lucide-react";
+import { Check, Download, Eye, ExternalLink, FolderInput, Pencil, RotateCcw, Star, Trash2, File, FileArchive, FileSpreadsheet, FileText, Film, Folder as FolderIcon, Ellipsis, FolderOpen, Globe, Image as ImageIcon, Info, Link2, Lock, Music, Presentation, Share, TriangleAlert } from "lucide-react";
 import { FOLDER_MIME } from "@/lib/drive-query.mjs";
 import { api } from "@/lib/client/api";
 import { useFeatures } from "@/lib/client/features";
@@ -13,6 +13,7 @@ import { copyText, showToast } from "@/lib/client/toast";
 import type { DriveAccount, DriveFile, Folder, LinkAccess, View } from "@/lib/client/types";
 import type { useFiles } from "@/lib/client/use-files";
 import { PopoverMenu, type MenuAnchor, type MenuItem } from "./menu";
+import MoveSheet from "./move-sheet";
 import { Empty, Group, IconTile, Row, Sheet, SkeletonRows, Spinner } from "./ui";
 
 const SHORTCUT_MIME = "application/vnd.google-apps.shortcut";
@@ -90,7 +91,7 @@ async function deleteForever(file: DriveFile, onChanged?: () => void) {
   } catch (reason) { showToast((reason as Error).message); }
 }
 
-function useFileMenu(onInfo: (file: DriveFile) => void, onShare: (file: DriveFile) => void, onChanged?: () => void) {
+function useFileMenu(onInfo: (file: DriveFile) => void, onShare: (file: DriveFile) => void, onMove: (file: DriveFile) => void, onChanged?: () => void) {
   const features = useFeatures();
   return (file: DriveFile): MenuItem[] => {
     const folder = isFolder(file);
@@ -109,6 +110,7 @@ function useFileMenu(onInfo: (file: DriveFile) => void, onShare: (file: DriveFil
         items.push({ label: "Delete permanently…", icon: <Trash2 size={16} />, danger: true, onSelect: () => void deleteForever(file, onChanged) });
       } else {
         items.push({ label: file.starred ? "Remove star" : "Add star", icon: <Star size={16} />, divider: true, onSelect: () => void changeFile(file, { action: file.starred ? "unstar" : "star" }, file.starred ? "Star removed" : "Starred", onChanged) });
+        items.push({ label: "Move to…", icon: <FolderInput size={16} />, onSelect: () => onMove(file) });
         items.push({ label: "Rename…", icon: <Pencil size={16} />, onSelect: () => { const name = window.prompt("New name", file.name)?.trim(); if (name && name !== file.name) void changeFile(file, { action: "rename", name }, "Renamed", onChanged); } });
         const real = isRealFolder(file);
         items.push({ label: real ? "Delete folder…" : "Move to trash", icon: <Trash2 size={16} />, danger: true, onSelect: () => {
@@ -129,7 +131,8 @@ export function FileList({ files, accounts, layout = "list", dateField = "modifi
   const [over, setOver] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ file: DriveFile; anchor: MenuAnchor; trigger: HTMLElement | null } | null>(null);
   const [sharing, setSharing] = useState<DriveFile | null>(null);
-  const itemsFor = useFileMenu(onOpen, setSharing, onChanged);
+  const [moving, setMoving] = useState<DriveFile | null>(null);
+  const itemsFor = useFileMenu(onOpen, setSharing, setMoving, onChanged);
   const meta = (file: DriveFile) => [formatDate(file[dateField] ?? file.modifiedTime), !isFolder(file) && file.size ? formatBytes(file.size) : ""].filter(Boolean).join(", ");
   const fromButton = (file: DriveFile, event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -211,6 +214,7 @@ export function FileList({ files, accounts, layout = "list", dateField = "modifi
         </li>)}</ul>}
     {menu && <PopoverMenu title={menu.file.name} items={itemsFor(menu.file)} anchor={menu.anchor} returnFocus={menu.trigger} onClose={() => setMenu(null)} />}
     {sharing && <ShareSheet file={sharing} onClose={() => setSharing(null)} />}
+    {moving && <MoveSheet file={moving} account={accounts.find((item) => item.id === moving.account.id)} onClose={() => setMoving(null)} onMoved={() => onChanged?.()} />}
   </>;
 }
 
@@ -255,7 +259,7 @@ export function ShareSheet({ file, onClose }: { file: DriveFile; onClose: () => 
     {error && <Notice>{error}</Notice>}
     {!features.share && <Notice>An administrator turned off sharing for your account.</Notice>}
     {features.share && readOnlyDrive && <Notice action="Turn on" onAction={() => startDriveAuth("full", file.account.id)}>This drive is view-only. Turn on upload & sharing to change who can open this link.</Notice>}
-    {state && state.known === false && <Notice>Google didn’t let CloudDock read who can open this item, so the link setting shown may not be accurate.</Notice>}
+    {state && state.known === false && <Notice>Google didn’t let CloudNest read who can open this item, so the link setting shown may not be accurate.</Notice>}
     {state && !state.canShare && features.share && <Notice>You don’t have permission to change sharing for this item.</Notice>}
     <Group title="Link" footer={state?.access === "private" ? "This link only works for people who already have access in Google Drive." : state?.role && state.role !== "reader" ? "People with the link can also make changes. Change that in Google Drive." : undefined}>
       <div className="row link-row"><span className="link-text">{link || "No link available"}</span><button className="text-button strong" disabled={!link} onClick={() => void copyFileLink({ ...file, webViewLink: link })}>Copy</button></div>

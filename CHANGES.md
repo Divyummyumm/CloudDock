@@ -15,8 +15,11 @@
 - Full-screen looping sky video background (`public/video/`: 1080p 0.5 MB, 720p for phones, poster frame for reduced-motion and slow loads), nav, headline and Discord sign-in over it. Audio was stripped from the source file.
 
 ## Features
+- Renamed to CloudNest with a new teal cloud-and-nest logo (app mark, login page, browser tab icon, home-screen/PWA icons). A real `favicon.ico` is included too, because browsers ask for `/favicon.ico` first and keep old ones cached for a long time. Internal names (cookie names, database and Docker names, env vars) are unchanged so nobody is signed out and deployments keep working.
 - Folders: create (`POST /api/drive/files`), delete (moves the folder and its contents to the trash; permanent delete from Trash), upload whole folders (drag onto the page or “Choose folder”) with their structure recreated and merged into same-named folders.
 - Drag and drop: drag an item onto a folder to move it; drag files or folders from your computer onto a folder row or anywhere on the page to upload there. Uploads that hit the rate limit wait and retry.
+- Sort menu (top right of the file view): date modified, name and size, each in both directions.
+- “Move to…” in the file menu opens a folder picker (browse into folders, then “Move here”). Dragging near the top or bottom edge now scrolls the page so long lists can be dragged from end to end.
 - Filters: Owner (Everything / Owned by me / Shared with me) and a Documents type.
 - Fix: rename/star/trash/delete on a shortcut now act on the shortcut itself, not on what it points to.
 - Drive file operations (full-access drives only): rename, star/unstar, trash, restore, move, copy, permanent delete (trashed files only, explicit confirm).

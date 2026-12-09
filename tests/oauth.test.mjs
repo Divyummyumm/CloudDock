@@ -48,7 +48,7 @@ test("a Discord state can't complete a Google callback, and vice versa", async (
   assert.equal(await consumeState(store, { state, cookie: state, provider: "discord" }), true);
 });
 
-test("a Google state is bound to the signed-in CloudDock user", async () => {
+test("a Google state is bound to the signed-in CloudNest user", async () => {
   const store = memoryStore(); const state = newState(); store.add(state, { provider: "google", userId: "alice" });
   assert.equal(await consumeState(store, { state, cookie: state, provider: "google", userId: "bob" }), false);
   assert.equal(await consumeState(store, { state, cookie: state, provider: "google", userId: null }), false);

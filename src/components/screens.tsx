@@ -8,11 +8,13 @@ import { goBack, navigate } from "@/lib/client/router";
 import { useFileLayout, useSortOrder } from "@/lib/client/store";
 import type { DriveAccount, DriveFile, Route, StorageInfo, View } from "@/lib/client/types";
 import { useFiles } from "@/lib/client/use-files";
+import { useDragAutoScroll } from "@/lib/client/auto-scroll";
 import { readDrop } from "@/lib/client/upload-tree";
+import { PopoverMenu, type MenuAnchor } from "./menu";
 import { FileList, FileResults, FileSheet, Notice, openFile, realId } from "./files";
 import NewFolderSheet from "./new-folder-sheet";
 import type { UploadDestination } from "./upload-sheet";
-import { Empty, Group, IconTile, Row, Screen, Sheet, SkeletonRows } from "./ui";
+import { Empty, Group, IconTile, Row, Screen, SkeletonRows } from "./ui";
 
 export const connectDrive = () => window.location.assign("/api/auth/google");
 
@@ -71,7 +73,7 @@ export function HomeScreen({ accounts, storage, firstName, onUpload }: { account
 
 export function BrowseScreen({ accounts }: { accounts: DriveAccount[] }) {
   return <Screen title="Browse">
-    <Group title="Drives" footer={accounts.length ? "Each drive keeps its colour throughout CloudDock." : undefined}>
+    <Group title="Drives" footer={accounts.length ? "Each drive keeps its colour throughout CloudNest." : undefined}>
       {accounts.length > 0 && <Row icon={<IconTile color="#0a84ff"><FolderIcon size={18} /></IconTile>} title="All Files" chevron onClick={() => navigate({ screen: "files", view: "all_files", path: [] })} />}
       {accounts.map((account) => <Row key={account.id}
         icon={<IconTile color={accountColor(accounts, account.id)}><HardDrive size={18} /></IconTile>}
@@ -101,7 +103,11 @@ const TYPES = [
 
 const OWNERS: { value: "" | OwnerFilter; label: string }[] = [{ value: "", label: "Everything" }, { value: "me", label: "Owned by me" }, { value: "others", label: "Shared with me" }];
 
-const SORTS: { value: SortKey; label: string }[] = [{ value: "modified", label: "Date modified" }, { value: "name", label: "Name" }, { value: "size", label: "Size" }];
+const SORTS: { value: SortKey; group: string; label: string }[] = [
+  { value: "modified", group: "Date modified", label: "Newest first" }, { value: "modified_asc", group: "Date modified", label: "Oldest first" },
+  { value: "name", group: "Name", label: "A to Z" }, { value: "name_desc", group: "Name", label: "Z to A" },
+  { value: "size", group: "Size", label: "Largest first" }, { value: "size_asc", group: "Size", label: "Smallest first" },
+];
 
 function Chips({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string; color?: string }[]; onChange: (value: string) => void }) {
   return <div className="chips" role="group" aria-label={label}>{options.map((option) => <button key={option.value} aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
@@ -115,9 +121,10 @@ export function FilesScreen({ route, accounts, onUpload }: { route: Extract<Rout
   const [type, setType] = useState("");
   const [sort, setSort] = useSortOrder();
   const [layout, setLayout] = useFileLayout();
-  const [sorting, setSorting] = useState(false);
+  const [sortMenu, setSortMenu] = useState<{ anchor: MenuAnchor; trigger: HTMLElement } | null>(null);
   const [owner, setOwner] = useState<"" | OwnerFilter>("");
   const [creating, setCreating] = useState(false);
+  useDragAutoScroll();
   const [over, setOver] = useState(false);
   const [selected, setSelected] = useState<DriveFile | null>(null);
   const result = useFiles({ view, accountId, folderId: folder?.id, mimeType: type, owner: owner || undefined, sort });
@@ -136,7 +143,7 @@ export function FilesScreen({ route, accounts, onUpload }: { route: Extract<Rout
     actions={<>
       {onUpload && writable && <button className="nav-icon" aria-label="New folder" onClick={() => setCreating(true)}><FolderPlus size={20} /></button>}
       {onUpload && view !== "trash" && <button className="nav-icon" aria-label="Upload files" onClick={() => onUpload({ accountId, folder })}><Upload size={20} /></button>}
-      {sortable && <button className="nav-icon" aria-label="Sort" onClick={() => setSorting(true)}><ArrowUpDown size={20} /></button>}
+      {sortable && <button className="nav-pill" aria-haspopup="menu" aria-label="Sort" onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setSortMenu({ anchor: { x: box.left, y: box.top, width: box.width, height: box.height }, trigger: event.currentTarget }); }}><ArrowUpDown size={18} /><span>Sort</span></button>}
       <button className="nav-icon" aria-label={layout === "list" ? "Show as grid" : "Show as list"} onClick={() => setLayout(layout === "list" ? "grid" : "list")}>{layout === "list" ? <LayoutGrid size={20} /> : <List size={22} />}</button>
     </>}>
     {view === "all_files" && !folder && accounts.length > 1 && <Chips label="Drive" value={accountId ?? ""}
@@ -156,9 +163,8 @@ export function FilesScreen({ route, accounts, onUpload }: { route: Extract<Rout
         emptyText={filtered ? "Choose Everything and All to see everything here." : view === "trash" ? "Your Drive trash is empty." : view === "starred" ? "Star a file in Google Drive and it appears here." : canDropHere ? "Drop files or folders here to upload them." : "There’s nothing here yet."} />
     </div>}
     {creating && <NewFolderSheet accounts={accounts} accountId={accountId} parent={folder} onClose={() => setCreating(false)} onCreated={result.retry} />}
-    {sorting && <Sheet title="Sort by" onClose={() => setSorting(false)}><Group>
-      {SORTS.map((option) => <Row key={option.value} title={option.label} value={option.value === sort ? <Check size={20} aria-label="Selected" color="var(--tint)" /> : ""} onClick={() => { setSort(option.value); setSorting(false); }} />)}
-    </Group></Sheet>}
+    {sortMenu && <PopoverMenu title="Sort by" anchor={sortMenu.anchor} returnFocus={sortMenu.trigger} onClose={() => setSortMenu(null)}
+      items={SORTS.map((option, index) => ({ label: `${option.group}: ${option.label}`, divider: index > 0 && SORTS[index - 1].group !== option.group, icon: option.value === sort ? <Check size={16} /> : <span style={{ width: 16 }} />, onSelect: () => setSort(option.value) }))} />}
     {selected && <FileSheet file={selected} onClose={() => setSelected(null)} />}
   </Screen>;
 }

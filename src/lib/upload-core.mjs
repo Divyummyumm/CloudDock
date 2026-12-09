@@ -38,7 +38,7 @@ export function sniffType(bytes) {
 // Declared types whose content has a fixed signature. OOXML/ODF files are zip containers.
 const ZIP_BASED = /^application\/(vnd\.openxmlformats-officedocument\..+|vnd\.oasis\.opendocument\..+|zip|x-zip-compressed|epub\+zip|java-archive)$/;
 const NATIVE = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"]);
-// Executable formats are refused outright: CloudDock is a file manager, not a place to stage binaries.
+// Executable formats are refused outright: CloudNest is a file manager, not a place to stage binaries.
 const BLOCKED = new Set(["application/x-elf", "application/x-msdownload", "application/x-mach-binary"]);
 
 /**
